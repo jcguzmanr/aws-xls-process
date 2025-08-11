@@ -47,6 +47,7 @@ def extract_first_n_columns_as_text(
     limit_rows: Optional[int] = None,
     csv_delimiter: Optional[str] = None,
     csv_encoding: str = "utf-8-sig",
+    normalize: bool = True,
 ) -> Tuple[List[Dict[str, str]], Dict[str, Any]]:
     _, ext = os.path.splitext(filepath)
     ext = ext.lower()
@@ -80,7 +81,12 @@ def extract_first_n_columns_as_text(
         raw_headers: List[str] = []
         for col_idx in range(max_cols):
             raw = header_cells[col_idx] if header_cells is not None and len(header_cells) > col_idx else None
-            raw_headers.append(_normalize_header(_convert_cell_to_text(raw), col_idx))
+            text_header = _convert_cell_to_text(raw)
+            if normalize:
+                raw_headers.append(_normalize_header(text_header, col_idx))
+            else:
+                base = text_header if text_header.strip() != "" else f"COL_{col_idx + 1}"
+                raw_headers.append(base)
         headers = _dedupe_headers(raw_headers)
 
         rows: List[Dict[str, str]] = []
@@ -142,7 +148,12 @@ def extract_first_n_columns_as_text(
                 cell_value = sheet_obj.cell_value(0, col_idx)
             else:
                 cell_value = None
-            raw_headers.append(_normalize_header(_convert_cell_to_text(cell_value), col_idx))
+            text_header = _convert_cell_to_text(cell_value)
+            if normalize:
+                raw_headers.append(_normalize_header(text_header, col_idx))
+            else:
+                base = text_header if text_header.strip() != "" else f"COL_{col_idx + 1}"
+                raw_headers.append(base)
         headers = _dedupe_headers(raw_headers)
 
         rows: List[Dict[str, str]] = []
@@ -199,7 +210,12 @@ def extract_first_n_columns_as_text(
             raw_headers = []
             for col_idx in range(max_cols):
                 cell = first_row[col_idx] if len(first_row) > col_idx else ""
-                raw_headers.append(_normalize_header(_convert_cell_to_text(cell), col_idx))
+                text_header = _convert_cell_to_text(cell)
+                if normalize:
+                    raw_headers.append(_normalize_header(text_header, col_idx))
+                else:
+                    base = text_header if text_header.strip() != "" else f"COL_{col_idx + 1}"
+                    raw_headers.append(base)
             headers = _dedupe_headers(raw_headers)
 
             rows: List[Dict[str, str]] = []
