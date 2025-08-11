@@ -20,9 +20,12 @@ Parámetros disponibles por querystring (GET) o body JSON (POST). Tipos entre pa
 - `csv_delimiter` (string, opcional): Delimitador para CSV. Si no se envía, intenta autodetectar.
 - `csv_encoding` (string, opcional, default: `utf-8-sig`).
 - `meta` (bool, opcional, default: true): Incluir bloque `meta` en la respuesta.
-- `normalize` (bool, opcional, default: true): Controla los encabezados de columnas.
+- `normalize` (bool, opcional, default: false): Controla los encabezados de columnas.
   - `true`: normaliza (remueve tildes, quita espacios, mayúsculas, asegura unicidad)
   - `false`: conserva los encabezados tal cual el archivo; si está vacío se usa `COL_n`
+- `format` (string, opcional, default: `kv`): Formato de salida de `data`.
+  - `kv`: estructura estable por columnas `COL_01`, `COL_02`, ... cada una con `{ nombre_campo, valor_campo }`
+  - `raw`: filas como objetos con keys iguales a los encabezados originales
 
 Notas de comportamiento:
 - Siempre lee la primera hoja en `.xlsx`/`.xls` (el parámetro `sheet` se ignora).
@@ -33,7 +36,7 @@ Notas de comportamiento:
 #### GET (querystring)
 
 ```
-https://lb2aa6qreklp6rvnmdrzpxd2x40yxoad.lambda-url.us-east-1.on.aws/?source=https%3A%2F%2Fpeople.sc.fsu.edu%2F~jburkardt%2Fdata%2Fcsv%2Fairtravel.csv&max_cols=10&limit_rows=5&meta=1&normalize=0
+https://lb2aa6qreklp6rvnmdrzpxd2x40yxoad.lambda-url.us-east-1.on.aws/?source=https%3A%2F%2Fpeople.sc.fsu.edu%2F~jburkardt%2Fdata%2Fcsv%2Fairtravel.csv&max_cols=10&limit_rows=5&meta=1&format=kv
 ```
 
 #### POST (JSON)
@@ -51,7 +54,7 @@ Header: `Content-Type: application/json`
 }
 ```
 
-#### Respuesta (ejemplo abreviado)
+#### Respuesta (ejemplo abreviado - format=kv)
 
 ```json
 {
@@ -64,7 +67,28 @@ Header: `Content-Type: application/json`
     "rows_returned": 5
   },
   "data": [
-    {"Month": "JAN", "1958": "340", "1959": "360", "1960": "417", "COL_5": ""}
+    {
+      "COL_01": {"nombre_campo": "Month", "valor_campo": "JAN"},
+      "COL_02": {"nombre_campo": "1958", "valor_campo": "340"},
+      "COL_03": {"nombre_campo": "1959", "valor_campo": "360"},
+      "COL_04": {"nombre_campo": "1960", "valor_campo": "417"},
+      "COL_05": {"nombre_campo": "", "valor_campo": ""}
+    }
+  ]
+}
+```
+
+#### Respuesta (ejemplo abreviado - format=raw)
+
+```json
+{
+  "status": "ok",
+  "meta": {
+    "columns_used": ["Nombre", "Correo", "Cargo"],
+    "rows_returned": 1
+  },
+  "data": [
+    {"Nombre": "ANA", "Correo": "ana@acme.com", "Cargo": "DATAROBOT"}
   ]
 }
 ```

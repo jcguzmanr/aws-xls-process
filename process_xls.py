@@ -39,6 +39,27 @@ def _dedupe_headers(headers: List[str]) -> List[str]:
     return result
 
 
+def _rows_to_kv_format(
+    rows: List[Dict[str, str]],
+    headers: List[str],
+    max_cols: int,
+) -> List[Dict[str, Dict[str, str]]]:
+    kv_rows: List[Dict[str, Dict[str, str]]] = []
+    num_cols = min(max_cols, len(headers))
+    for row in rows:
+        obj: Dict[str, Dict[str, str]] = {}
+        for col_idx in range(num_cols):
+            col_key = f"COL_{col_idx + 1:02d}"
+            header_name = headers[col_idx]
+            value = row.get(header_name, "")
+            obj[col_key] = {
+                "nombre_campo": header_name,
+                "valor_campo": value,
+            }
+        kv_rows.append(obj)
+    return kv_rows
+
+
 def extract_first_n_columns_as_text(
     filepath: str,
     max_cols: int = 20,
@@ -48,6 +69,7 @@ def extract_first_n_columns_as_text(
     csv_delimiter: Optional[str] = None,
     csv_encoding: str = "utf-8-sig",
     normalize: bool = True,
+    output_format: str = "kv",
 ) -> Tuple[List[Dict[str, str]], Dict[str, Any]]:
     _, ext = os.path.splitext(filepath)
     ext = ext.lower()
@@ -114,6 +136,8 @@ def extract_first_n_columns_as_text(
             "rows_returned": len(rows),
             "skipped_rows": total_rows - len(rows),
         }
+        if output_format.lower() == "kv":
+            return _rows_to_kv_format(rows, headers, max_cols), meta
         return rows, meta
 
     if ext == ".xls":
@@ -184,6 +208,8 @@ def extract_first_n_columns_as_text(
             "rows_returned": len(rows),
             "skipped_rows": total_rows - len(rows),
         }
+        if output_format.lower() == "kv":
+            return _rows_to_kv_format(rows, headers, max_cols), meta
         return rows, meta
 
     if ext == ".csv":
@@ -245,6 +271,8 @@ def extract_first_n_columns_as_text(
             "rows_returned": len(rows),
             "skipped_rows": total_rows - len(rows),
         }
+        if output_format.lower() == "kv":
+            return _rows_to_kv_format(rows, headers, max_cols), meta
         return rows, meta
 
     raise ValueError("Unsupported file extension. Use .xlsx, .xls or .csv")

@@ -111,7 +111,9 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:  # noqa: ANN
     csv_encoding = _parse_event_param(event, "csv_encoding") or "utf-8-sig"
     include_meta = _bool_from_str(_parse_event_param(event, "meta"), True)
     request_id = _parse_event_param(event, "id")
-    normalize = _bool_from_str(_parse_event_param(event, "normalize"), True)
+    # Default normalize to False to preserve original header names unless specified
+    normalize = _bool_from_str(_parse_event_param(event, "normalize"), False)
+    output_format = (_parse_event_param(event, "format") or "kv").lower()
 
     tmp_path: Optional[str] = None
     downloaded_bytes = 0
@@ -135,6 +137,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:  # noqa: ANN
             csv_delimiter=csv_delimiter,
             csv_encoding=csv_encoding,
             normalize=normalize,
+            output_format=output_format,
         )
 
         if is_url or _is_s3_uri(source):
